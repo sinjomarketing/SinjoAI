@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>sinjoAI - 코드 수정 AI</title>
+  <title>sinjoAI - 퍼펙트패널 코드 수정 AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -20,7 +20,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
       padding-bottom: 12px;
       border-bottom: 1px solid #27272a;
     }
@@ -51,11 +51,26 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
     }
-    .model-btn.active {
-      background: #10b981;
-      color: #09090b;
+    .model-btn.active { background: #10b981; color: #09090b; }
+    .pw-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .pw-bar span { font-size: 12px; color: #a1a1aa; white-space: nowrap; }
+    .pw-bar input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
     }
     label { display: block; font-size: 13px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 600; }
     textarea {
@@ -70,9 +85,49 @@
       resize: vertical;
     }
     textarea:focus { outline: none; border-color: #10b981; }
+    .upload-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .upload-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px dashed #3f3f46;
+      background: #18181b;
+      color: #d4d4d8;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .preview-list { display: flex; gap: 8px; flex-wrap: wrap; }
+    .preview-item {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #3f3f46;
+    }
+    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
     .btn {
       width: 100%;
-      margin-top: 14px;
+      margin-top: 16px;
       padding: 13px;
       border: none;
       border-radius: 10px;
@@ -131,11 +186,22 @@
       </div>
     </header>
 
+    <div class="pw-bar">
+      <span>🔒 비밀번호</span>
+      <input type="password" id="passwordInput" placeholder="접속 비밀번호 입력 (브라우저 자동 저장)" />
+    </div>
+
     <label for="currentCode">1. 기존 퍼펙트패널 코드 (.twig / HTML / CSS / JS) — 새 코드 작성 시 비워두세요</label>
     <textarea id="currentCode" rows="8" placeholder="layout.twig, addfunds.twig 등 기존 코드를 여기에 붙여넣으세요."></textarea>
 
-    <label for="prompt">2. 수정 또는 추가할 내용</label>
-    <textarea id="prompt" rows="4" placeholder="예: 하단 바 잔액 표시가 새로고침 없이 바로 반영되도록 수정해줘 / 모바일에서 버튼 간격 좁혀줘"></textarea>
+    <label for="prompt">2. 수정 또는 추가할 내용 (캡처 이미지 Ctrl+V 붙여넣기 가능)</label>
+    <textarea id="prompt" rows="4" placeholder="예: 첨부한 스크린샷처럼 모바일에서 버튼이 잘려. 안 잘리게 수정해줘."></textarea>
+
+    <div class="upload-box">
+      <input type="file" id="imageInput" accept="image/*" multiple hidden />
+      <button type="button" id="uploadBtn" class="upload-btn">📷 스크린샷 첨부 (최대 3장)</button>
+      <div id="previewList" class="preview-list"></div>
+    </div>
 
     <button id="runBtn" class="btn">코드 수정 실행 (Pro)</button>
 
@@ -150,65 +216,14 @@
 
   <script>
     let selectedModel = 'gemini-2.5-pro';
+    let attachedImages = [];
+
+    const passwordInput = document.getElementById('passwordInput');
     const modelBtns = document.querySelectorAll('.model-btn');
     const runBtn = document.getElementById('runBtn');
     const currentCodeEl = document.getElementById('currentCode');
     const promptEl = document.getElementById('prompt');
-    const resultBox = document.getElementById('resultBox');
-    const resultTitle = document.getElementById('resultTitle');
-    const resultText = document.getElementById('resultText');
-    const copyBtn = document.getElementById('copyBtn');
-
-    modelBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        modelBtns.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedModel = btn.dataset.model;
-        runBtn.textContent = selectedModel === 'gemini-2.5-pro'
-          ? '코드 수정 실행 (Pro)'
-          : '코드 수정 실행 (Flash)';
-      });
-    });
-
-    runBtn.addEventListener('click', async () => {
-      const currentCode = currentCodeEl.value;
-      const prompt = promptEl.value.trim();
-      if (!prompt) return alert('수정할 내용을 입력해 주세요.');
-
-      const isPro = selectedModel === 'gemini-2.5-pro';
-      runBtn.disabled = true;
-      runBtn.textContent = isPro
-        ? 'Pro 모델이 심층 분석 중입니다... (15~40초 소요)'
-        : 'Flash 모델이 빠르게 수정 중입니다...';
-      resultBox.style.display = 'block';
-      resultText.classList.remove('error');
-      resultText.textContent = '처리 중...';
-
-      try {
-        const res = await fetch('/api/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ currentCode, prompt, model: selectedModel })
-        });
-        const data = await res.json();
-
-        if (!res.ok) throw new Error(data.error || '오류가 발생했습니다.');
-        resultTitle.textContent = `AI 수정 결과 (${isPro ? 'Pro' : 'Flash'})`;
-        resultText.textContent = data.reply;
-      } catch (err) {
-        resultText.classList.add('error');
-        resultText.textContent = '오류: ' + err.message;
-      } finally {
-        runBtn.disabled = false;
-        runBtn.textContent = isPro ? '코드 수정 실행 (Pro)' : '코드 수정 실행 (Flash)';
-      }
-    });
-
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(resultText.textContent);
-      copyBtn.textContent = '복사 완료!';
-      setTimeout(() => (copyBtn.textContent = '전체 복사'), 1500);
-    });
-  </script>
-</body>
-</html>
+    const imageInput = document.getElementById('imageInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const previewList = document.getElementById('previewList');
+    const result
