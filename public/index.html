@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>sinjoAI - 코드 수정 AI</title>
+  <title>sinjoAI - 퍼펙트패널 코드 수정 AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -41,9 +41,10 @@
       border-radius: 8px;
       padding: 3px;
       gap: 4px;
+      flex-wrap: wrap;
     }
     .model-btn {
-      padding: 6px 12px;
+      padding: 6px 11px;
       border: none;
       border-radius: 6px;
       background: transparent;
@@ -53,13 +54,9 @@
       cursor: pointer;
     }
     .model-btn.active { background: #10b981; color: #09090b; }
+    .model-btn.compare.active { background: #8b5cf6; color: #fff; }
 
-    .top-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
+    .top-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .pw-bar {
       flex: 1;
       min-width: 220px;
@@ -72,14 +69,7 @@
       padding: 8px 12px;
     }
     .pw-bar span { font-size: 12px; color: #a1a1aa; white-space: nowrap; }
-    .pw-bar input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-size: 13px;
-      outline: none;
-    }
+    .pw-bar input { flex: 1; background: transparent; border: none; color: #fff; font-size: 13px; outline: none; }
     .session-bar {
       display: flex;
       align-items: center;
@@ -103,7 +93,6 @@
     .small-btn:hover { background: #3f3f46; }
     .small-btn.danger { color: #fca5a5; border-color: #7f1d1d; }
 
-    /* 프리셋 & 히스토리 박스 */
     .preset-box {
       background: #18181b;
       border: 1px solid #27272a;
@@ -143,7 +132,6 @@
       font-size: 12px;
     }
 
-    /* 작업 히스토리 */
     .history-list {
       display: none;
       margin-top: 8px;
@@ -166,13 +154,7 @@
       font-size: 12px;
     }
     .history-meta { flex: 1; min-width: 0; }
-    .history-title {
-      color: #f4f4f5;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-weight: 600;
-    }
+    .history-title { color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
     .history-sub { font-size: 11px; color: #71717a; }
 
     label { display: block; font-size: 13px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 600; }
@@ -189,13 +171,7 @@
     }
     textarea:focus { outline: none; border-color: #10b981; }
 
-    .upload-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
+    .upload-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
     .upload-btn {
       padding: 8px 14px;
       border-radius: 8px;
@@ -206,27 +182,11 @@
       cursor: pointer;
     }
     .preview-list { display: flex; gap: 8px; flex-wrap: wrap; }
-    .preview-item {
-      position: relative;
-      width: 60px;
-      height: 60px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid #3f3f46;
-    }
+    .preview-item { position: relative; width: 60px; height: 60px; border-radius: 8px; overflow: hidden; border: 1px solid #3f3f46; }
     .preview-item img { width: 100%; height: 100%; object-fit: cover; }
     .preview-remove {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      width: 18px;
-      height: 18px;
-      border: none;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.75);
-      color: #fff;
-      font-size: 12px;
-      cursor: pointer;
+      position: absolute; top: 2px; right: 2px; width: 18px; height: 18px;
+      border: none; border-radius: 50%; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 12px; cursor: pointer;
     }
 
     .btn {
@@ -241,32 +201,48 @@
       font-size: 14px;
       cursor: pointer;
     }
+    .btn.compare { background: #8b5cf6; color: #fff; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* 문법 검사 배너 */
-    .lint-bar {
+    /* 멀티 AI 판정 배너 */
+    .verdict-box {
       display: none;
       margin-bottom: 12px;
-      padding: 10px 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(139, 92, 246, 0.12);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      color: #ede9fe;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    .ai-selector {
+      display: none;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .ai-selector.show { display: flex; }
+    .ai-pick-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 8px 10px;
       border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #0f1115;
+      color: #a1a1aa;
       font-size: 12px;
-      line-height: 1.5;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .lint-bar.ok {
-      display: block;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7;
-    }
-    .lint-bar.warn {
-      display: block;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-    }
+    .ai-pick-btn.active { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
+    .ai-pick-btn.fail { border-color: #7f1d1d; color: #fca5a5; }
+
+    .lint-bar { display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; }
+    .lint-bar.ok { display: block; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .lint-bar.warn { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
     .lint-bar ul { margin-top: 4px; padding-left: 18px; }
 
-    /* 결과 영역 */
     .result-box {
       margin-top: 20px;
       background: #18181b;
@@ -310,7 +286,6 @@
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-
     pre {
       white-space: pre-wrap;
       word-break: break-all;
@@ -321,8 +296,6 @@
       overflow-y: auto;
     }
     .error { color: #f87171; }
-
-    /* Diff 스타일 */
     .diff-view {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
@@ -336,29 +309,9 @@
     .diff-add { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
     .diff-del { background: rgba(239, 68, 68, 0.2); color: #fca5a5; text-decoration: line-through; }
     .diff-same { color: #71717a; }
-
-    /* 모바일 미리보기 */
-    .preview-controls {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-      justify-content: center;
-    }
-    .preview-frame-wrap {
-      display: flex;
-      justify-content: center;
-      background: #09090b;
-      padding: 12px;
-      border-radius: 10px;
-      overflow-x: auto;
-    }
-    iframe#livePreview {
-      height: 640px;
-      border: 2px solid #3f3f46;
-      border-radius: 16px;
-      background: #fff;
-      transition: width 0.2s;
-    }
+    .preview-controls { display: flex; gap: 6px; margin-bottom: 10px; justify-content: center; }
+    .preview-frame-wrap { display: flex; justify-content: center; background: #09090b; padding: 12px; border-radius: 10px; overflow-x: auto; }
+    iframe#livePreview { height: 640px; border: 2px solid #3f3f46; border-radius: 16px; background: #fff; transition: width 0.2s; }
   </style>
 </head>
 <body>
@@ -369,8 +322,9 @@
         <span class="badge">Perfect Panel</span>
       </div>
       <div class="model-switch">
-        <button type="button" class="model-btn active" data-model="gemini-2.5-pro">Pro (심층 추론)</button>
-        <button type="button" class="model-btn" data-model="gemini-2.5-flash">Flash (빠른 수정)</button>
+        <button type="button" class="model-btn active" data-mode="pro">Pro (심층)</button>
+        <button type="button" class="model-btn" data-mode="flash">Flash (빠름)</button>
+        <button type="button" class="model-btn compare" data-mode="compare">⚔️ 멀티 AI 비교</button>
       </div>
     </header>
 
@@ -385,7 +339,6 @@
       </div>
     </div>
 
-    <!-- 프리셋 & 히스토리 영역 -->
     <div class="preset-box">
       <div class="preset-header">
         <span>⚡ 고정 규칙 & 코드 프리셋</span>
@@ -407,12 +360,10 @@
         <button type="button" id="savePresetBtn" class="small-btn">현재 코드 저장</button>
         <button type="button" id="delPresetBtn" class="small-btn danger">삭제</button>
       </div>
-
-      <!-- 1번: 작업 히스토리 자동 저장 목록 -->
       <div id="historyList" class="history-list"></div>
     </div>
 
-    <label for="currentCode">1. 기존 퍼펙트패널 코드 (.twig / HTML / CSS / JS) — 연속 수정 시 자동으로 이어집니다</label>
+    <label for="currentCode">1. 기존 퍼펙트패널 코드 (.twig / HTML / CSS / JS)</label>
     <textarea id="currentCode" rows="7" placeholder="layout.twig, addfunds.twig 등 기존 코드를 여기에 붙여넣으세요."></textarea>
 
     <label for="prompt">2. 수정 또는 추가할 내용 (캡처 이미지 Ctrl+V 붙여넣기 가능)</label>
@@ -426,9 +377,16 @@
 
     <button id="runBtn" class="btn">코드 수정 실행 (Pro)</button>
 
-    <!-- 결과 박스 -->
     <div id="resultBox" class="result-box">
-      <!-- 3번: Twig/HTML 문법 자동 검사 결과 배너 -->
+      <!-- 멀티 AI 교차 검증 판정 -->
+      <div id="verdictBox" class="verdict-box"></div>
+      <!-- 멀티 AI 선택 버튼 -->
+      <div id="aiSelector" class="ai-selector">
+        <button type="button" class="ai-pick-btn active" data-ai="gemini">Gemini 2.5 Pro</button>
+        <button type="button" class="ai-pick-btn" data-ai="chatgpt">ChatGPT (4o)</button>
+        <button type="button" class="ai-pick-btn" data-ai="claude">Claude 3.7 Sonnet</button>
+      </div>
+
       <div id="lintBar" class="lint-bar"></div>
 
       <div class="result-header">
@@ -444,14 +402,8 @@
         </div>
       </div>
 
-      <div id="tab-full" class="tab-panel active">
-        <pre id="resultText"></pre>
-      </div>
-
-      <div id="tab-diff" class="tab-panel">
-        <div id="diffView" class="diff-view">비교할 코드가 없습니다.</div>
-      </div>
-
+      <div id="tab-full" class="tab-panel active"><pre id="resultText"></pre></div>
+      <div id="tab-diff" class="tab-panel"><div id="diffView" class="diff-view">비교할 코드가 없습니다.</div></div>
       <div id="tab-preview" class="tab-panel">
         <div class="preview-controls">
           <button type="button" class="small-btn" onclick="setPreviewWidth('344px')">폴드 커버 (344px)</button>
@@ -466,11 +418,12 @@
   </div>
 
   <script>
-    let selectedModel = 'gemini-2.5-pro';
+    let currentMode = 'pro'; // pro | flash | compare
     let attachedImages = [];
     let chatHistory = [];
     let lastBaseCode = '';
     let lastExtractedCode = '';
+    let multiResults = null;
 
     const HISTORY_KEY = 'sinjoai_work_history';
     const MAX_HISTORY = 20;
@@ -494,6 +447,9 @@
     const previewList = document.getElementById('previewList');
     const runBtn = document.getElementById('runBtn');
     const resultBox = document.getElementById('resultBox');
+    const verdictBox = document.getElementById('verdictBox');
+    const aiSelector = document.getElementById('aiSelector');
+    const aiPickBtns = document.querySelectorAll('.ai-pick-btn');
     const lintBar = document.getElementById('lintBar');
     const lintCheckBtn = document.getElementById('lintCheckBtn');
     const resultText = document.getElementById('resultText');
@@ -503,68 +459,60 @@
     const copyAllBtn = document.getElementById('copyAllBtn');
     const tabBtns = document.querySelectorAll('.tab-btn');
 
-    // 비밀번호 자동 저장
     passwordInput.value = localStorage.getItem('sinjoai_pw') || '';
     passwordInput.addEventListener('input', () => localStorage.setItem('sinjoai_pw', passwordInput.value));
 
-    // 모델 전환
     modelBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         modelBtns.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        selectedModel = btn.dataset.model;
+        currentMode = btn.dataset.mode;
         updateRunBtnText();
       });
     });
 
     function updateRunBtnText() {
-      const tag = selectedModel === 'gemini-2.5-pro' ? 'Pro' : 'Flash';
-      runBtn.textContent = chatHistory.length > 0
-        ? `이어서 수정 실행 (${tag})`
-        : `코드 수정 실행 (${tag})`;
+      if (currentMode === 'compare') {
+        runBtn.classList.add('compare');
+        runBtn.textContent = '⚔️ Gemini + ChatGPT + Claude 동시 비교 & 정확도 판정';
+      } else {
+        runBtn.classList.remove('compare');
+        const tag = currentMode === 'pro' ? 'Pro' : 'Flash';
+        runBtn.textContent = chatHistory.length > 0 ? `이어서 수정 실행 (${tag})` : `코드 수정 실행 (${tag})`;
+      }
     }
 
-    // 대화 초기화
     resetSessionBtn.addEventListener('click', () => {
       chatHistory = [];
       lastBaseCode = '';
       lastExtractedCode = '';
       sessionStatus.textContent = '새 작업 (0턴)';
       updateRunBtnText();
-      alert('대화 기록이 초기화되었습니다. 새 작업을 시작할 수 있습니다.');
+      alert('대화 기록이 초기화되었습니다.');
     });
 
-    // 고정 규칙 칩 토글
-    ruleChips.forEach((chip) => {
-      chip.addEventListener('click', () => chip.classList.toggle('active'));
-    });
-
+    ruleChips.forEach((chip) => chip.addEventListener('click', () => chip.classList.toggle('active')));
     function getActiveRules() {
-      return Array.from(ruleChips)
-        .filter((c) => c.classList.contains('active'))
-        .map((c) => '- ' + c.dataset.rule)
-        .join('\n');
+      return Array.from(ruleChips).filter((c) => c.classList.contains('active')).map((c) => '- ' + c.dataset.rule).join('\n');
     }
 
     // 프리셋 관리
     function getPresets() {
-      try { return JSON.parse(localStorage.getItem('sinjoai_presets') || '{}'); }
-      catch { return {}; }
+      try { return JSON.parse(localStorage.getItem('sinjoai_presets') || '{}'); } catch { return {}; }
     }
     function renderPresets() {
       const presets = getPresets();
       presetSelect.innerHTML = '<option value="">-- 저장된 코드 프리셋 불러오기 --</option>';
       Object.keys(presets).forEach((name) => {
         const opt = document.createElement('option');
-        opt.value = name;
-        opt.textContent = name;
+        opt.value = name; opt.textContent = name;
         presetSelect.appendChild(opt);
       });
     }
     savePresetBtn.addEventListener('click', () => {
       const code = currentCodeEl.value.trim();
       if (!code) return alert('저장할 기존 코드가 비어 있습니다.');
-      const name = prompt('프리셋 이름을 입력하세요 (예: layout.twig, addfunds.twig):');
+      const name = prompt('프리셋 이름을 입력하세요:');
       if (!name || !name.trim()) return;
       const presets = getPresets();
       presets[name.trim()] = code;
@@ -574,9 +522,8 @@
     });
     loadPresetBtn.addEventListener('click', () => {
       const name = presetSelect.value;
-      if (!name) return;
       const presets = getPresets();
-      if (presets[name]) {
+      if (name && presets[name]) {
         currentCodeEl.value = presets[name];
         chatHistory = [];
         sessionStatus.textContent = '프리셋 로드됨 (0턴)';
@@ -585,8 +532,7 @@
     });
     delPresetBtn.addEventListener('click', () => {
       const name = presetSelect.value;
-      if (!name) return;
-      if (!confirm(`"${name}" 프리셋을 삭제할까요?`)) return;
+      if (!name || !confirm(`"${name}" 프리셋을 삭제할까요?`)) return;
       const presets = getPresets();
       delete presets[name];
       localStorage.setItem('sinjoai_presets', JSON.stringify(presets));
@@ -594,22 +540,16 @@
     });
     renderPresets();
 
-    // 1번: 작업 히스토리 자동 저장 및 되돌리기
+    // 작업 히스토리
     function getWorkHistory() {
-      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
-      catch { return []; }
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
     }
     function saveWorkHistoryItem(entry) {
       const list = getWorkHistory();
       list.unshift(entry);
       if (list.length > MAX_HISTORY) list.length = MAX_HISTORY;
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-      } catch {
-        // 용량 초과 시 오래된 항목 절반 제거 후 재저장
-        list.length = Math.max(1, Math.floor(list.length / 2));
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-      }
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); }
+      catch { list.length = Math.max(1, Math.floor(list.length / 2)); localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); }
       renderWorkHistory();
     }
     function renderWorkHistory() {
@@ -620,13 +560,13 @@
         return;
       }
       historyListEl.innerHTML = '';
-      list.forEach((item, idx) => {
+      list.forEach((item) => {
         const div = document.createElement('div');
         div.className = 'history-item';
         div.innerHTML = `
           <div class="history-meta">
             <div class="history-title">${escapeHtml(item.prompt)}</div>
-            <div class="history-sub">${item.time} · ${item.model === 'gemini-2.5-pro' ? 'Pro' : 'Flash'}</div>
+            <div class="history-sub">${item.time} · ${item.modeLabel}</div>
           </div>
           <div style="display:flex;gap:4px;">
             <button type="button" class="small-btn restore-result-btn">결과 보기</button>
@@ -635,88 +575,54 @@
         `;
         div.querySelector('.restore-result-btn').addEventListener('click', () => {
           resultBox.style.display = 'block';
-          resultText.classList.remove('error');
-          resultText.textContent = item.reply;
-          lastBaseCode = item.baseCode || '';
-          lastExtractedCode = item.code || '';
-          renderDiff(lastBaseCode, lastExtractedCode);
-          livePreview.srcdoc = lastExtractedCode;
-          runSyntaxCheck(lastExtractedCode);
+          verdictBox.style.display = 'none';
+          aiSelector.classList.remove('show');
+          displaySingleReply(item.reply, item.baseCode || '');
         });
         div.querySelector('.restore-input-btn').addEventListener('click', () => {
           currentCodeEl.value = item.code || '';
           chatHistory = [];
           sessionStatus.textContent = '히스토리에서 복구됨 (0턴)';
           updateRunBtnText();
-          alert('해당 버전의 코드를 기존 코드 입력창으로 복구했습니다.');
         });
         historyListEl.appendChild(div);
       });
     }
-    toggleHistoryBtn.addEventListener('click', () => {
-      historyListEl.classList.toggle('open');
-    });
+    toggleHistoryBtn.addEventListener('click', () => historyListEl.classList.toggle('open'));
     clearHistoryBtn.addEventListener('click', () => {
-      if (!confirm('저장된 작업 히스토리를 모두 삭제할까요?')) return;
+      if (!confirm('작업 히스토리를 모두 삭제할까요?')) return;
       localStorage.removeItem(HISTORY_KEY);
       renderWorkHistory();
     });
     renderWorkHistory();
 
-    // 3번: Twig / HTML 문법 자동 검사
+    // Twig / HTML 문법 검사
     function runSyntaxCheck(code) {
-      if (!code || !code.trim()) {
-        lintBar.className = 'lint-bar';
-        lintBar.innerHTML = '';
-        return;
-      }
+      if (!code || !code.trim()) { lintBar.className = 'lint-bar'; lintBar.innerHTML = ''; return; }
       const issues = [];
-
-      // 1) Twig 구분자 짝 검사
       const openVar = (code.match(/\{\{/g) || []).length;
       const closeVar = (code.match(/\}\}/g) || []).length;
       if (openVar !== closeVar) issues.push(`Twig 변수 괄호 불일치: '{{' ${openVar}개 vs '}}' ${closeVar}개`);
-
       const openTag = (code.match(/\{%/g) || []).length;
       const closeTag = (code.match(/%\}/g) || []).length;
       if (openTag !== closeTag) issues.push(`Twig 제어문 괄호 불일치: '{%' ${openTag}개 vs '%}' ${closeTag}개`);
 
-      // 2) Twig 블록 태그 짝 검사 (if/for/block/macro)
-      const twigPairs = [
-        ['if', 'endif'],
-        ['for', 'endfor'],
-        ['block', 'endblock'],
-        ['macro', 'endmacro']
-      ];
-      for (const [start, end] of twigPairs) {
+      for (const [start, end] of [['if', 'endif'], ['for', 'endfor'], ['block', 'endblock'], ['macro', 'endmacro']]) {
         const sCount = (code.match(new RegExp(`\\{%[-~]?\\s*${start}\\b`, 'g')) || []).length;
         const eCount = (code.match(new RegExp(`\\{%[-~]?\\s*${end}\\b`, 'g')) || []).length;
-        if (sCount !== eCount) {
-          issues.push(`Twig {% ${start} %} (${sCount}개) 와 {% ${end} %} (${eCount}개) 짝이 맞지 않습니다.`);
-        }
+        if (sCount !== eCount) issues.push(`Twig {% ${start} %} (${sCount}개) vs {% ${end} %} (${eCount}개) 불일치`);
       }
 
-      // 3) 주요 HTML 태그 닫힘 검사 (<script>, <style>, 주석 내부 제외)
       const stripped = code
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/\{#[\s\S]*?#\}/g, '')
         .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
         .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
 
-      const checkTags = ['div', 'section', 'form', 'table', 'ul', 'ol', 'a', 'button', 'span', 'select', 'textarea'];
-      for (const tag of checkTags) {
-        const openCount = (stripped.match(new RegExp(`<${tag}(?:\\s[^>]*)?>`, 'gi')) || []).length;
-        const closeCount = (stripped.match(new RegExp(`</${tag}\\s*>`, 'gi')) || []).length;
-        if (openCount !== closeCount) {
-          issues.push(`HTML <${tag}> (${openCount}개) 와 </${tag}> (${closeCount}개) 닫힘 태그 수가 다릅니다.`);
-        }
-      }
-
-      // <script> / <style> 자체 닫힘 확인
-      for (const rawTag of ['script', 'style']) {
-        const o = (code.match(new RegExp(`<${rawTag}(?:\\s[^>]*)?>`, 'gi')) || []).length;
-        const c = (code.match(new RegExp(`</${rawTag}\\s*>`, 'gi')) || []).length;
-        if (o !== c) issues.push(`<${rawTag}> (${o}개) 와 </${rawTag}> (${c}개) 짝이 맞지 않습니다.`);
+      for (const tag of ['div', 'section', 'form', 'table', 'ul', 'ol', 'a', 'button', 'span', 'select', 'textarea']) {
+        const o = (stripped.match(new RegExp(`<${tag}(?:\\s[^>]*)?>`, 'gi')) || []).length;
+        const c = (stripped.match(new RegExp(`</${tag}\\s*>`, 'gi')) || []).length;
+        if (o !== c) issues.push(`HTML <${tag}> (${o}개) vs </${tag}> (${c}개) 불일치`);
       }
 
       if (issues.length === 0) {
@@ -724,23 +630,46 @@
         lintBar.innerHTML = '✅ <strong>Twig / HTML 문법 검사 통과:</strong> 괄호 및 주요 닫힘 태그 이상 없음';
       } else {
         lintBar.className = 'lint-bar warn';
-        lintBar.innerHTML = `⚠️ <strong>문법 주의 항목 (${issues.length}건 발견):</strong><ul>${issues.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
+        lintBar.innerHTML = `⚠️ <strong>문법 주의 항목 (${issues.length}건):</strong><ul>${issues.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
       }
     }
-
     lintCheckBtn.addEventListener('click', () => {
       if (!lastExtractedCode) return alert('검사할 코드가 없습니다.');
       runSyntaxCheck(lastExtractedCode);
     });
 
-    // 이미지 첨부 & Ctrl+V
+    // 멀티 AI 선택 탭 전환
+    function selectMultiAI(aiKey) {
+      if (!multiResults || !multiResults[aiKey]) return;
+      aiPickBtns.forEach((b) => b.classList.toggle('active', b.dataset.ai === aiKey));
+      const item = multiResults[aiKey];
+      if (!item.ok) {
+        resultText.classList.add('error');
+        resultText.textContent = `오류: ${item.error}`;
+        lastExtractedCode = '';
+        lintBar.className = 'lint-bar';
+        diffView.innerHTML = '<div class="diff-same">응답 오류로 비교할 수 없습니다.</div>';
+        livePreview.srcdoc = '';
+      } else {
+        displaySingleReply(item.reply, lastBaseCode);
+      }
+    }
+    aiPickBtns.forEach((btn) => btn.addEventListener('click', () => selectMultiAI(btn.dataset.ai)));
+
+    function displaySingleReply(replyText, baseCode) {
+      resultText.classList.remove('error');
+      resultText.textContent = replyText;
+      lastExtractedCode = extractCode(replyText);
+      renderDiff(baseCode, lastExtractedCode);
+      livePreview.srcdoc = lastExtractedCode;
+      runSyntaxCheck(lastExtractedCode);
+    }
+
+    // 이미지 첨부
     function addImageFiles(files) {
       for (const file of files) {
         if (!file.type.startsWith('image/')) continue;
-        if (attachedImages.length >= 3) {
-          alert('스크린샷은 최대 3장까지 첨부할 수 있습니다.');
-          break;
-        }
+        if (attachedImages.length >= 3) { alert('최대 3장까지 첨부 가능합니다.'); break; }
         const reader = new FileReader();
         reader.onload = (e) => {
           const dataUrl = e.target.result;
@@ -756,29 +685,20 @@
         const div = document.createElement('div');
         div.className = 'preview-item';
         div.innerHTML = `<img src="${img.preview}" /><button type="button" class="preview-remove">×</button>`;
-        div.querySelector('.preview-remove').addEventListener('click', () => {
-          attachedImages.splice(idx, 1);
-          renderPreviews();
-        });
+        div.querySelector('.preview-remove').addEventListener('click', () => { attachedImages.splice(idx, 1); renderPreviews(); });
         previewList.appendChild(div);
       });
     }
     uploadBtn.addEventListener('click', () => imageInput.click());
-    imageInput.addEventListener('change', (e) => {
-      addImageFiles(e.target.files);
-      imageInput.value = '';
-    });
+    imageInput.addEventListener('change', (e) => { addImageFiles(e.target.files); imageInput.value = ''; });
     window.addEventListener('paste', (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
       const files = [];
-      for (const item of items) {
-        if (item.type.startsWith('image/')) files.push(item.getAsFile());
-      }
+      for (const item of items) if (item.type.startsWith('image/')) files.push(item.getAsFile());
       if (files.length > 0) addImageFiles(files);
     });
 
-    // 탭 전환
     tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         tabBtns.forEach((b) => b.classList.remove('active'));
@@ -789,55 +709,28 @@
     });
 
     window.setPreviewWidth = (w) => { livePreview.style.width = w; };
-
-    function extractCode(markdownText) {
-      const match = markdownText.match(/```[\w-]*\n([\s\S]*?)```/);
-      return match ? match[1].trim() : markdownText.trim();
-    }
+    function extractCode(t) { const m = t.match(/```[\w-]*\n([\s\S]*?)```/); return m ? m[1].trim() : t.trim(); }
+    function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
     function renderDiff(oldText, newText) {
-      if (!oldText || !oldText.trim()) {
-        diffView.innerHTML = '<div class="diff-same">기존 코드가 없어 변경점을 비교할 수 없습니다.</div>';
-        return;
-      }
-      const oldLines = oldText.split('\n');
-      const newLines = newText.split('\n');
-      if (oldLines.length + newLines.length > 1500) {
-        diffView.innerHTML = '<div class="diff-same">코드가 너무 길어(1,500줄 초과) Diff 비교를 생략했습니다.</div>';
-        return;
-      }
-
-      const oldSet = new Set(oldLines);
-      const newSet = new Set(newLines);
-      const html = [];
+      if (!oldText || !oldText.trim()) { diffView.innerHTML = '<div class="diff-same">기존 코드가 없습니다.</div>'; return; }
+      const oldLines = oldText.split('\n'), newLines = newText.split('\n');
+      if (oldLines.length + newLines.length > 1500) { diffView.innerHTML = '<div class="diff-same">1,500줄 초과로 Diff 생략</div>'; return; }
+      const oldSet = new Set(oldLines), newSet = new Set(newLines), html = [];
       let i = 0, j = 0;
-
       while (i < oldLines.length || j < newLines.length) {
         if (i < oldLines.length && j < newLines.length && oldLines[i] === newLines[j]) {
-          html.push(`<div class="diff-line diff-same">  ${escapeHtml(oldLines[i])}</div>`);
-          i++; j++;
+          html.push(`<div class="diff-line diff-same">  ${escapeHtml(oldLines[i])}</div>`); i++; j++;
         } else if (j < newLines.length && !oldSet.has(newLines[j])) {
-          html.push(`<div class="diff-line diff-add">+ ${escapeHtml(newLines[j])}</div>`);
-          j++;
+          html.push(`<div class="diff-line diff-add">+ ${escapeHtml(newLines[j])}</div>`); j++;
         } else if (i < oldLines.length && !newSet.has(oldLines[i])) {
-          html.push(`<div class="diff-line diff-del">- ${escapeHtml(oldLines[i])}</div>`);
-          i++;
+          html.push(`<div class="diff-line diff-del">- ${escapeHtml(oldLines[i])}</div>`); i++;
         } else {
-          if (i < oldLines.length) {
-            html.push(`<div class="diff-line diff-del">- ${escapeHtml(oldLines[i])}</div>`);
-            i++;
-          }
-          if (j < newLines.length) {
-            html.push(`<div class="diff-line diff-add">+ ${escapeHtml(newLines[j])}</div>`);
-            j++;
-          }
+          if (i < oldLines.length) { html.push(`<div class="diff-line diff-del">- ${escapeHtml(oldLines[i])}</div>`); i++; }
+          if (j < newLines.length) { html.push(`<div class="diff-line diff-add">+ ${escapeHtml(newLines[j])}</div>`); j++; }
         }
       }
       diffView.innerHTML = html.join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     // 실행
@@ -847,14 +740,17 @@
       const promptText = promptEl.value.trim();
       if (!promptText) return alert('수정할 내용을 입력해 주세요.');
 
-      lastBaseCode = chatHistory.length === 0 ? currentCode : lastExtractedCode;
+      const isCompare = currentMode === 'compare';
+      lastBaseCode = (!isCompare && chatHistory.length > 0) ? lastExtractedCode : currentCode;
 
-      const isPro = selectedModel === 'gemini-2.5-pro';
       runBtn.disabled = true;
-      runBtn.textContent = isPro
-        ? 'Pro 모델이 심층 분석 중입니다... (15~40초 소요)'
-        : 'Flash 모델이 빠르게 수정 중입니다...';
+      runBtn.textContent = isCompare
+        ? '⚔️ 3개 AI 동시 분석 & 정확도 교차 검증 중... (20~50초 소요)'
+        : (currentMode === 'pro' ? 'Pro 모델 심층 분석 중... (15~40초 소요)' : 'Flash 모델 빠르게 수정 중...');
+
       resultBox.style.display = 'block';
+      verdictBox.style.display = 'none';
+      aiSelector.classList.remove('show');
       lintBar.className = 'lint-bar';
       resultText.classList.remove('error');
       resultText.textContent = '처리 중...';
@@ -867,42 +763,61 @@
             password,
             currentCode,
             prompt: promptText,
-            model: selectedModel,
+            model: currentMode === 'flash' ? 'gemini-2.5-flash' : 'gemini-2.5-pro',
+            compareMode: isCompare,
             presetRule: getActiveRules(),
-            history: chatHistory,
+            history: isCompare ? [] : chatHistory,
             images: attachedImages.map(({ mimeType, data }) => ({ mimeType, data }))
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '오류가 발생했습니다.');
 
-        resultText.textContent = data.reply;
-        lastExtractedCode = extractCode(data.reply);
+        const now = new Date();
+        const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-        chatHistory.push({ role: 'user', text: data.userMessage || promptText });
-        chatHistory.push({ role: 'model', text: data.reply });
-        sessionStatus.textContent = `연속 수정 중 (${chatHistory.length / 2}턴)`;
+        if (data.compareMode) {
+          multiResults = data.results;
+          verdictBox.textContent = data.verdict;
+          verdictBox.style.display = 'block';
+          aiSelector.classList.add('show');
+
+          aiPickBtns.forEach((b) => {
+            const r = multiResults[b.dataset.ai];
+            b.classList.toggle('fail', !r?.ok);
+          });
+
+          const firstOk = ['gemini', 'chatgpt', 'claude'].find((k) => multiResults[k]?.ok) || 'gemini';
+          selectMultiAI(firstOk);
+
+          if (multiResults[firstOk]?.ok) {
+            saveWorkHistoryItem({
+              time: timeStr,
+              modeLabel: `멀티비교(${firstOk.toUpperCase()})`,
+              prompt: promptText,
+              baseCode: lastBaseCode,
+              code: extractCode(multiResults[firstOk].reply),
+              reply: multiResults[firstOk].reply
+            });
+          }
+        } else {
+          displaySingleReply(data.reply, lastBaseCode);
+          chatHistory.push({ role: 'user', text: data.userMessage || promptText });
+          chatHistory.push({ role: 'model', text: data.reply });
+          sessionStatus.textContent = `연속 수정 중 (${chatHistory.length / 2}턴)`;
+          saveWorkHistoryItem({
+            time: timeStr,
+            modeLabel: currentMode === 'pro' ? 'Pro' : 'Flash',
+            prompt: promptText,
+            baseCode: lastBaseCode,
+            code: lastExtractedCode,
+            reply: data.reply
+          });
+        }
+
         promptEl.value = '';
         attachedImages = [];
         renderPreviews();
-
-        renderDiff(lastBaseCode, lastExtractedCode);
-        livePreview.srcdoc = lastExtractedCode;
-
-        // 3번: 생성 완료 즉시 문법 자동 검사 실행
-        runSyntaxCheck(lastExtractedCode);
-
-        // 1번: 작업 히스토리 자동 저장 (최근 20건)
-        const now = new Date();
-        const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        saveWorkHistoryItem({
-          time: timeStr,
-          model: selectedModel,
-          prompt: promptText,
-          baseCode: lastBaseCode,
-          code: lastExtractedCode,
-          reply: data.reply
-        });
       } catch (err) {
         resultText.classList.add('error');
         resultText.textContent = '오류: ' + err.message;
@@ -918,7 +833,6 @@
       copyCodeBtn.textContent = '코드 복사 완료!';
       setTimeout(() => (copyCodeBtn.textContent = '순수 코드만 복사'), 1500);
     });
-
     copyAllBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(resultText.textContent);
       copyAllBtn.textContent = '전체 복사 완료!';
