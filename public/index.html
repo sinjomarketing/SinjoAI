@@ -380,11 +380,11 @@
     <div id="resultBox" class="result-box">
       <!-- 멀티 AI 교차 검증 판정 -->
       <div id="verdictBox" class="verdict-box"></div>
-      <!-- 멀티 AI 선택 버튼 -->
+      <!-- 멀티 AI 선택 버튼 (무료 3종) -->
       <div id="aiSelector" class="ai-selector">
         <button type="button" class="ai-pick-btn active" data-ai="gemini">Gemini 2.5 Pro</button>
-        <button type="button" class="ai-pick-btn" data-ai="chatgpt">ChatGPT (4o)</button>
-        <button type="button" class="ai-pick-btn" data-ai="claude">Claude 3.7 Sonnet</button>
+        <button type="button" class="ai-pick-btn" data-ai="openrouter">OpenRouter (무료)</button>
+        <button type="button" class="ai-pick-btn" data-ai="groq">Groq Llama 3.3</button>
       </div>
 
       <div id="lintBar" class="lint-bar"></div>
@@ -474,7 +474,7 @@
     function updateRunBtnText() {
       if (currentMode === 'compare') {
         runBtn.classList.add('compare');
-        runBtn.textContent = '⚔️ Gemini + ChatGPT + Claude 동시 비교 & 정확도 판정';
+        runBtn.textContent = '⚔️ 무료 AI 3종 동시 비교 & 정확도 판정';
       } else {
         runBtn.classList.remove('compare');
         const tag = currentMode === 'pro' ? 'Pro' : 'Flash';
@@ -745,7 +745,7 @@
 
       runBtn.disabled = true;
       runBtn.textContent = isCompare
-        ? '⚔️ 3개 AI 동시 분석 & 정확도 교차 검증 중... (20~50초 소요)'
+        ? '⚔️ 무료 AI 3종 동시 분석 & 정확도 교차 검증 중... (20~50초 소요)'
         : (currentMode === 'pro' ? 'Pro 모델 심층 분석 중... (15~40초 소요)' : 'Flash 모델 빠르게 수정 중...');
 
       resultBox.style.display = 'block';
@@ -787,7 +787,7 @@
             b.classList.toggle('fail', !r?.ok);
           });
 
-          const firstOk = ['gemini', 'chatgpt', 'claude'].find((k) => multiResults[k]?.ok) || 'gemini';
+          const firstOk = ['gemini', 'openrouter', 'groq'].find((k) => multiResults[k]?.ok) || 'gemini';
           selectMultiAI(firstOk);
 
           if (multiResults[firstOk]?.ok) {
