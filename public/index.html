@@ -3,83 +3,161 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>sinjoAI - 자동 APK 생성기</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <title>sinjoAI - 퍼펙트패널 코드 수정 AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f1115;
+      color: #e4e4e7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #27272a;
+    }
+    h1 { font-size: 20px; font-weight: 700; color: #fff; }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    label { display: block; font-size: 13px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 600; }
+    textarea {
+      width: 100%;
+      background: #18181b;
+      color: #f4f4f5;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: #10b981; }
+    .btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #10b981;
+      color: #09090b;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .result-box {
+      margin-top: 20px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 14px;
+      display: none;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .copy-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      background: #27272a;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      color: #e4e4e7;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .error { color: #f87171; }
+  </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold tracking-tight text-white">sinjoAI</h1>
-      <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">APK Auto Builder</span>
-    </div>
+<body>
+  <div class="container">
+    <header>
+      <h1>sinjoAI</h1>
+      <span class="badge">Perfect Panel Editor</span>
+    </header>
 
-    <label class="block text-sm text-zinc-400 mb-2">어떤 안드로이드 앱을 만들까요?</label>
-    <textarea
-      id="prompt"
-      rows="5"
-      class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 text-sm text-white focus:outline-none focus:border-emerald-500 resize-none"
-      placeholder="예: 다크모드 디자인의 간단한 가계부 앱 만들어줘. 수입/지출 입력, 카테고리별 합계, localStorage 자동 저장 기능 포함."
-    ></textarea>
+    <label for="currentCode">1. 기존 퍼펙트패널 코드 (.twig / HTML / CSS / JS) — 새 코드 작성 시 비워두세요</label>
+    <textarea id="currentCode" rows="8" placeholder="layout.twig, addfunds.twig 등 기존 코드를 여기에 붙여넣으세요."></textarea>
 
-    <button
-      id="buildBtn"
-      class="mt-4 w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition disabled:opacity-50"
-    >
-      AI 앱 생성 및 APK 빌드 시작
-    </button>
+    <label for="prompt">2. 수정 또는 추가할 내용</label>
+    <textarea id="prompt" rows="4" placeholder="예: 하단 바 잔액 표시가 새로고침 없이 바로 반영되도록 수정해줘 / 모바일에서 버튼 간격 좁혀줘"></textarea>
 
-    <div id="statusBox" class="hidden mt-5 p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-sm space-y-3">
-      <p id="statusText" class="text-zinc-300"></p>
-      <div id="links" class="hidden flex flex-col gap-2 pt-1">
-        <a id="actionsLink" target="_blank" class="text-center py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium">
-          GitHub 빌드 진행 상황 보기
-        </a>
-        <a id="downloadLink" target="_blank" class="text-center py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold">
-          APK 다운로드 (빌드 완료 후 약 2~3분 뒤 클릭)
-        </a>
+    <button id="runBtn" class="btn">코드 수정 실행</button>
+
+    <div id="resultBox" class="result-box">
+      <div class="result-header">
+        <strong style="font-size:13px;">AI 수정 결과</strong>
+        <button id="copyBtn" class="copy-btn">전체 복사</button>
       </div>
+      <pre id="resultText"></pre>
     </div>
   </div>
 
   <script>
-    const btn = document.getElementById('buildBtn');
+    const runBtn = document.getElementById('runBtn');
+    const currentCodeEl = document.getElementById('currentCode');
     const promptEl = document.getElementById('prompt');
-    const statusBox = document.getElementById('statusBox');
-    const statusText = document.getElementById('statusText');
-    const links = document.getElementById('links');
-    const actionsLink = document.getElementById('actionsLink');
-    const downloadLink = document.getElementById('downloadLink');
+    const resultBox = document.getElementById('resultBox');
+    const resultText = document.getElementById('resultText');
+    const copyBtn = document.getElementById('copyBtn');
 
-    btn.addEventListener('click', async () => {
+    runBtn.addEventListener('click', async () => {
+      const currentCode = currentCodeEl.value;
       const prompt = promptEl.value.trim();
-      if (!prompt) return alert('앱 내용을 입력해 주세요.');
+      if (!prompt) return alert('수정할 내용을 입력해 주세요.');
 
-      btn.disabled = true;
-      btn.textContent = 'sinjoAI가 코드를 작성 중입니다...';
-      statusBox.classList.remove('hidden');
-      links.classList.add('hidden');
-      statusText.textContent = 'AI가 코드를 생성하고 GitHub에 업로드하는 중입니다 (약 10~20초 소요)...';
+      runBtn.disabled = true;
+      runBtn.textContent = 'sinjoAI가 코드를 분석하고 수정 중입니다...';
+      resultBox.style.display = 'block';
+      resultText.classList.remove('error');
+      resultText.textContent = '처리 중...';
 
       try {
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt })
+          body: JSON.stringify({ currentCode, prompt })
         });
         const data = await res.json();
 
         if (!res.ok) throw new Error(data.error || '오류가 발생했습니다.');
-
-        statusText.textContent = '코드 생성 및 푸시 완료! GitHub Actions에서 APK를 자동 빌드 중입니다. (약 2~3분 소요)';
-        actionsLink.href = data.actionsUrl;
-        downloadLink.href = data.downloadUrl;
-        links.classList.remove('hidden');
+        resultText.textContent = data.reply;
       } catch (err) {
-        statusText.textContent = '오류: ' + err.message;
+        resultText.classList.add('error');
+        resultText.textContent = '오류: ' + err.message;
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'AI 앱 생성 및 APK 빌드 시작';
+        runBtn.disabled = false;
+        runBtn.textContent = '코드 수정 실행';
       }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(resultText.textContent);
+      copyBtn.textContent = '복사 완료!';
+      setTimeout(() => (copyBtn.textContent = '전체 복사'), 1500);
     });
   </script>
 </body>
