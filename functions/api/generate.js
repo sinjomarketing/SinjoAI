@@ -2,10 +2,14 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    const { currentCode, prompt } = await request.json();
+    const { currentCode, prompt, model } = await request.json();
     if (!prompt || !prompt.trim()) {
       return Response.json({ error: '수정할 내용을 입력해 주세요.' }, { status: 400 });
     }
+
+    // 허용된 모델만 선택 (기본값: gemini-2.5-pro)
+    const selectedModel = model === 'gemini-2.5-flash' ? 'gemini-2.5-flash' : 'gemini-2.5-pro';
+    const isPro = selectedModel === 'gemini-2.5-pro';
 
     const systemPrompt = `
 너는 SMM 패널 플랫폼인 'Perfect Panel(퍼펙트패널)'의 테마 코드(.twig, HTML, CSS, JS)를 전문적으로 분석·수정하는 시니어 개발자 AI 'sinjoAI'다.
@@ -21,21 +25,24 @@ export async function onRequestPost(context) {
       ? `[기존 퍼펙트패널 코드]\n\`\`\`twig\n${currentCode}\n\`\`\`\n\n[수정 요청 사항]\n${prompt}`
       : `[요청 사항]\n${prompt}`;
 
-    // 심층 추론 모델(gemini-2.5-pro) 호출
+    const generationConfig = isPro
+      ? {
+          temperature: 0.1,
+          thinkingConfig: { thinkingBudget: 8192 }
+        }
+      : {
+          temperature: 0.2
+        };
+
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=${env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${env.GEMINI_API_KEY}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userMessage }] }],
-          generationConfig: {
-            temperature: 0.1, // 대답이 매번 달라지지 않도록 일관성 고정
-            thinkingConfig: {
-              thinkingBudget: 8192 // 심층 사고 토큰 할당 (최대치에 가깝게 분석 후 출력)
-            }
-          }
+          generationConfig
         })
       }
     );
@@ -49,7 +56,6 @@ export async function onRequestPost(context) {
       );
     }
 
-    // 추론 과정(thought) 제외하고 최종 답변 텍스트만 추출
     const parts = geminiData?.candidates?.[0]?.content?.parts || [];
     const reply = parts
       .filter((p) => !p.thought && p.text)
@@ -61,7 +67,7 @@ export async function onRequestPost(context) {
       return Response.json({ error: '응답이 비어 있습니다. 다시 시도해 주세요.' }, { status: 500 });
     }
 
-    return Response.json({ success: true, reply });
+    return Response.json({ success: true, model: selectedModel, reply });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }
