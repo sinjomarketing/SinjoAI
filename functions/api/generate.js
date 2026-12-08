@@ -33,7 +33,7 @@ export async function onRequestPost(context) {
           ? `[기존 퍼펙트패널 코드]\n\`\`\`twig\n${currentCode}\n\`\`\`\n\n[수정 요청 사항]\n${prompt}`
           : `[요청 사항]\n${prompt}`);
 
-    // --- 각 AI 호출 함수 ---
+    // 1) Gemini 호출
     async function callGemini(targetModel, useHistory = true) {
       if (!env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY 미설정');
       const isPro = targetModel === 'gemini-2.5-pro';
@@ -79,32 +79,23 @@ export async function onRequestPost(context) {
       return resParts.filter((p) => !p.thought && p.text).map((p) => p.text).join('\n').trim();
     }
 
-    async function callOpenAI() {
-      if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY 미설정 (Cloudflare 환경 변수에 추가 필요)');
-      const content = [{ type: 'text', text: userMessage }];
-      if (Array.isArray(images)) {
-        for (const img of images.slice(0, 3)) {
-          if (img.mimeType && img.data) {
-            content.push({
-              type: 'image_url',
-              image_url: { url: `data:${img.mimeType};base64,${img.data}` }
-            });
-          }
-        }
-      }
-
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    // 2) OpenRouter 무료 모델 호출 (openrouter/free)
+    async function callOpenRouter() {
+      if (!env.OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY 미설정 (Cloudflare 환경 변수 추가 필요)');
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${env.OPENAI_API_KEY}`
+          'Authorization': `Bearer ${env.OPENROUTER_API_KEY}`,
+          'HTTP-Referer': 'https://sinjoai.pages.dev',
+          'X-Title': 'sinjoAI'
         },
         body: JSON.stringify({
-          model: 'gpt-4o',
+          model: 'openrouter/free',
           temperature: 0.1,
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content }
+            { role: 'user', content: userMessage }
           ]
         })
       });
@@ -113,63 +104,50 @@ export async function onRequestPost(context) {
       return data?.choices?.[0]?.message?.content?.trim() || '';
     }
 
-    async function callClaude() {
-      if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY 미설정 (Cloudflare 환경 변수에 추가 필요)');
-      const content = [];
-      if (Array.isArray(images)) {
-        for (const img of images.slice(0, 3)) {
-          if (img.mimeType && img.data) {
-            content.push({
-              type: 'image',
-              source: { type: 'base64', media_type: img.mimeType, data: img.data }
-            });
-          }
-        }
-      }
-      content.push({ type: 'text', text: userMessage });
-
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+    // 3) Groq 무료 모델 호출 (Llama 3.3 70B)
+    async function callGroq() {
+      if (!env.GROQ_API_KEY) throw new Error('GROQ_API_KEY 미설정 (Cloudflare 환경 변수 추가 필요)');
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': env.ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01'
+          'Authorization': `Bearer ${env.GROQ_API_KEY}`
         },
         body: JSON.stringify({
-          model: 'claude-3-7-sonnet-latest',
-          max_tokens: 8192,
+          model: 'llama-3.3-70b-versatile',
           temperature: 0.1,
-          system: systemPrompt,
-          messages: [{ role: 'user', content }]
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userMessage }
+          ]
         })
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error?.message || `HTTP ${res.status}`);
-      return (data?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+      return data?.choices?.[0]?.message?.content?.trim() || '';
     }
 
     // --- 1. 멀티 AI 비교 모드 ---
     if (compareMode) {
-      const [gemRes, gptRes, claudeRes] = await Promise.allSettled([
+      const [gemRes, orRes, groqRes] = await Promise.allSettled([
         callGemini('gemini-2.5-pro', false),
-        callOpenAI(),
-        callClaude()
+        callOpenRouter(),
+        callGroq()
       ]);
 
       const results = {
         gemini: gemRes.status === 'fulfilled' ? { ok: true, reply: gemRes.value } : { ok: false, error: gemRes.reason.message },
-        chatgpt: gptRes.status === 'fulfilled' ? { ok: true, reply: gptRes.value } : { ok: false, error: gptRes.reason.message },
-        claude: claudeRes.status === 'fulfilled' ? { ok: true, reply: claudeRes.value } : { ok: false, error: claudeRes.reason.message }
+        openrouter: orRes.status === 'fulfilled' ? { ok: true, reply: orRes.value } : { ok: false, error: orRes.reason.message },
+        groq: groqRes.status === 'fulfilled' ? { ok: true, reply: groqRes.value } : { ok: false, error: groqRes.reason.message }
       };
 
-      // 성공한 답변이 2개 이상이면 AI 심판(교차 검증) 실행
       const validEntries = Object.entries(results).filter(([, v]) => v.ok && v.reply);
       let verdict = '비교할 수 있는 정상 응답이 2개 미만이어서 자동 판정을 생략했습니다.';
 
       if (validEntries.length >= 2 && env.GEMINI_API_KEY) {
         const judgePrompt = `
 너는 퍼펙트패널(Twig/HTML/CSS/JS) 코드 리뷰 수석 심사위원이다.
-아래 [사용자 요청]에 대해 여러 AI가 작성한 답변을 비교하고, 어느 AI의 답변이 가장 정확한지 객관적으로 판정하라.
+아래 [사용자 요청]에 대해 여러 무료 AI가 작성한 답변을 비교하고, 어느 AI의 답변이 가장 정확한지 객관적으로 판정하라.
 
 [평가 기준]
 1. 기존 Twig 문법({{ }}, {% %}) 누락·훼손 여부
@@ -179,9 +157,9 @@ export async function onRequestPost(context) {
 
 [출력 형식]
 🏆 **최종 추천:** (가장 정확한 AI 이름)
-- **Gemini:** (정확도 점수/100 + 핵심 장단점 1줄)
-- **ChatGPT:** (정확도 점수/100 + 핵심 장단점 1줄)
-- **Claude:** (정확도 점수/100 + 핵심 장단점 1줄)
+- **Gemini 2.5 Pro:** (정확도 점수/100 + 핵심 장단점 1줄)
+- **OpenRouter (무료):** (정확도 점수/100 + 핵심 장단점 1줄)
+- **Groq Llama 3.3:** (정확도 점수/100 + 핵심 장단점 1줄)
 💡 **판정 이유:** (2~3줄로 핵심 차이 설명)
 
 ---
