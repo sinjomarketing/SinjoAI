@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>sinjoAI - 퍼펙트패널 코드 수정 AI</title>
+  <title>sinjoAI - 코드 수정 AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -18,18 +18,44 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-bottom: 18px;
       padding-bottom: 12px;
       border-bottom: 1px solid #27272a;
     }
+    .title-wrap { display: flex; align-items: center; gap: 8px; }
     h1 { font-size: 20px; font-weight: 700; color: #fff; }
     .badge {
-      font-size: 12px;
-      padding: 4px 10px;
+      font-size: 11px;
+      padding: 3px 8px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.15);
       color: #34d399;
       border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .model-switch {
+      display: flex;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .model-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .model-btn.active {
+      background: #10b981;
+      color: #09090b;
     }
     label { display: block; font-size: 13px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 600; }
     textarea {
@@ -95,8 +121,14 @@
 <body>
   <div class="container">
     <header>
-      <h1>sinjoAI</h1>
-      <span class="badge">Perfect Panel Editor</span>
+      <div class="title-wrap">
+        <h1>sinjoAI</h1>
+        <span class="badge">Perfect Panel</span>
+      </div>
+      <div class="model-switch">
+        <button type="button" class="model-btn active" data-model="gemini-2.5-pro">Pro (심층 추론)</button>
+        <button type="button" class="model-btn" data-model="gemini-2.5-flash">Flash (빠른 수정)</button>
+      </div>
     </header>
 
     <label for="currentCode">1. 기존 퍼펙트패널 코드 (.twig / HTML / CSS / JS) — 새 코드 작성 시 비워두세요</label>
@@ -105,11 +137,11 @@
     <label for="prompt">2. 수정 또는 추가할 내용</label>
     <textarea id="prompt" rows="4" placeholder="예: 하단 바 잔액 표시가 새로고침 없이 바로 반영되도록 수정해줘 / 모바일에서 버튼 간격 좁혀줘"></textarea>
 
-    <button id="runBtn" class="btn">코드 수정 실행</button>
+    <button id="runBtn" class="btn">코드 수정 실행 (Pro)</button>
 
     <div id="resultBox" class="result-box">
       <div class="result-header">
-        <strong style="font-size:13px;">AI 수정 결과</strong>
+        <strong id="resultTitle" style="font-size:13px;">AI 수정 결과</strong>
         <button id="copyBtn" class="copy-btn">전체 복사</button>
       </div>
       <pre id="resultText"></pre>
@@ -117,20 +149,37 @@
   </div>
 
   <script>
+    let selectedModel = 'gemini-2.5-pro';
+    const modelBtns = document.querySelectorAll('.model-btn');
     const runBtn = document.getElementById('runBtn');
     const currentCodeEl = document.getElementById('currentCode');
     const promptEl = document.getElementById('prompt');
     const resultBox = document.getElementById('resultBox');
+    const resultTitle = document.getElementById('resultTitle');
     const resultText = document.getElementById('resultText');
     const copyBtn = document.getElementById('copyBtn');
+
+    modelBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modelBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedModel = btn.dataset.model;
+        runBtn.textContent = selectedModel === 'gemini-2.5-pro'
+          ? '코드 수정 실행 (Pro)'
+          : '코드 수정 실행 (Flash)';
+      });
+    });
 
     runBtn.addEventListener('click', async () => {
       const currentCode = currentCodeEl.value;
       const prompt = promptEl.value.trim();
       if (!prompt) return alert('수정할 내용을 입력해 주세요.');
 
+      const isPro = selectedModel === 'gemini-2.5-pro';
       runBtn.disabled = true;
-      runBtn.textContent = 'sinjoAI가 코드를 분석하고 수정 중입니다...';
+      runBtn.textContent = isPro
+        ? 'Pro 모델이 심층 분석 중입니다... (15~40초 소요)'
+        : 'Flash 모델이 빠르게 수정 중입니다...';
       resultBox.style.display = 'block';
       resultText.classList.remove('error');
       resultText.textContent = '처리 중...';
@@ -139,18 +188,19 @@
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ currentCode, prompt })
+          body: JSON.stringify({ currentCode, prompt, model: selectedModel })
         });
         const data = await res.json();
 
         if (!res.ok) throw new Error(data.error || '오류가 발생했습니다.');
+        resultTitle.textContent = `AI 수정 결과 (${isPro ? 'Pro' : 'Flash'})`;
         resultText.textContent = data.reply;
       } catch (err) {
         resultText.classList.add('error');
         resultText.textContent = '오류: ' + err.message;
       } finally {
         runBtn.disabled = false;
-        runBtn.textContent = '코드 수정 실행';
+        runBtn.textContent = isPro ? '코드 수정 실행 (Pro)' : '코드 수정 실행 (Flash)';
       }
     });
 
