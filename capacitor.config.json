@@ -1,0 +1,6 @@
+{
+  "appId": "com.sinjo.aiapp",
+  "appName": "sinjoAI App",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
