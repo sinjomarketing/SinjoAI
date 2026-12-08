@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sinjoAI - 자동 APK 생성기</title>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-bold tracking-tight text-white">sinjoAI</h1>
+      <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">APK Auto Builder</span>
+    </div>
+
+    <label class="block text-sm text-zinc-400 mb-2">어떤 안드로이드 앱을 만들까요?</label>
+    <textarea
+      id="prompt"
+      rows="5"
+      class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 text-sm text-white focus:outline-none focus:border-emerald-500 resize-none"
+      placeholder="예: 다크모드 디자인의 간단한 가계부 앱 만들어줘. 수입/지출 입력, 카테고리별 합계, localStorage 자동 저장 기능 포함."
+    ></textarea>
+
+    <button
+      id="buildBtn"
+      class="mt-4 w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition disabled:opacity-50"
+    >
+      AI 앱 생성 및 APK 빌드 시작
+    </button>
+
+    <div id="statusBox" class="hidden mt-5 p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-sm space-y-3">
+      <p id="statusText" class="text-zinc-300"></p>
+      <div id="links" class="hidden flex flex-col gap-2 pt-1">
+        <a id="actionsLink" target="_blank" class="text-center py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium">
+          GitHub 빌드 진행 상황 보기
+        </a>
+        <a id="downloadLink" target="_blank" class="text-center py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold">
+          APK 다운로드 (빌드 완료 후 약 2~3분 뒤 클릭)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const btn = document.getElementById('buildBtn');
+    const promptEl = document.getElementById('prompt');
+    const statusBox = document.getElementById('statusBox');
+    const statusText = document.getElementById('statusText');
+    const links = document.getElementById('links');
+    const actionsLink = document.getElementById('actionsLink');
+    const downloadLink = document.getElementById('downloadLink');
+
+    btn.addEventListener('click', async () => {
+      const prompt = promptEl.value.trim();
+      if (!prompt) return alert('앱 내용을 입력해 주세요.');
+
+      btn.disabled = true;
+      btn.textContent = 'sinjoAI가 코드를 작성 중입니다...';
+      statusBox.classList.remove('hidden');
+      links.classList.add('hidden');
+      statusText.textContent = 'AI가 코드를 생성하고 GitHub에 업로드하는 중입니다 (약 10~20초 소요)...';
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || '오류가 발생했습니다.');
+
+        statusText.textContent = '코드 생성 및 푸시 완료! GitHub Actions에서 APK를 자동 빌드 중입니다. (약 2~3분 소요)';
+        actionsLink.href = data.actionsUrl;
+        downloadLink.href = data.downloadUrl;
+        links.classList.remove('hidden');
+      } catch (err) {
+        statusText.textContent = '오류: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI 앱 생성 및 APK 빌드 시작';
+      }
+    });
+  </script>
+</body>
+</html>
