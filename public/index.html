@@ -103,7 +103,7 @@
     .small-btn:hover { background: #3f3f46; }
     .small-btn.danger { color: #fca5a5; border-color: #7f1d1d; }
 
-    /* 프리셋 영역 */
+    /* 프리셋 & 히스토리 박스 */
     .preset-box {
       background: #18181b;
       border: 1px solid #27272a;
@@ -132,7 +132,9 @@
     }
     .chip.active { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #34d399; }
     .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .preset-row select, .preset-row input {
+    .preset-row select {
+      flex: 1;
+      min-width: 140px;
       background: #0f1115;
       color: #fff;
       border: 1px solid #3f3f46;
@@ -140,7 +142,38 @@
       padding: 6px 8px;
       font-size: 12px;
     }
-    .preset-row select { flex: 1; min-width: 140px; }
+
+    /* 작업 히스토리 */
+    .history-list {
+      display: none;
+      margin-top: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      border-top: 1px solid #27272a;
+      padding-top: 8px;
+    }
+    .history-list.open { display: block; }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #0f1115;
+      border: 1px solid #27272a;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .history-meta { flex: 1; min-width: 0; }
+    .history-title {
+      color: #f4f4f5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .history-sub { font-size: 11px; color: #71717a; }
 
     label { display: block; font-size: 13px; color: #a1a1aa; margin: 12px 0 6px; font-weight: 600; }
     textarea {
@@ -209,6 +242,29 @@
       cursor: pointer;
     }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* 문법 검사 배너 */
+    .lint-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .lint-bar.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .lint-bar.warn {
+      display: block;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .lint-bar ul { margin-top: 4px; padding-left: 18px; }
 
     /* 결과 영역 */
     .result-box {
@@ -329,10 +385,14 @@
       </div>
     </div>
 
-    <!-- 3번: 프리셋 & 고정 규칙 -->
+    <!-- 프리셋 & 히스토리 영역 -->
     <div class="preset-box">
       <div class="preset-header">
         <span>⚡ 고정 규칙 & 코드 프리셋</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="toggleHistoryBtn" class="small-btn">🕒 작업 히스토리 (0)</button>
+          <button type="button" id="clearHistoryBtn" class="small-btn danger">기록 비우기</button>
+        </div>
       </div>
       <div class="preset-chips" id="ruleChips">
         <button type="button" class="chip active" data-rule="하단 바 잔액 표시 레이아웃을 유지하라.">하단 바 잔액 유지</button>
@@ -347,6 +407,9 @@
         <button type="button" id="savePresetBtn" class="small-btn">현재 코드 저장</button>
         <button type="button" id="delPresetBtn" class="small-btn danger">삭제</button>
       </div>
+
+      <!-- 1번: 작업 히스토리 자동 저장 목록 -->
+      <div id="historyList" class="history-list"></div>
     </div>
 
     <label for="currentCode">1. 기존 퍼펙트패널 코드 (.twig / HTML / CSS / JS) — 연속 수정 시 자동으로 이어집니다</label>
@@ -363,8 +426,11 @@
 
     <button id="runBtn" class="btn">코드 수정 실행 (Pro)</button>
 
-    <!-- 결과 박스 (전체 / 변경점 Diff / 모바일 미리보기) -->
+    <!-- 결과 박스 -->
     <div id="resultBox" class="result-box">
+      <!-- 3번: Twig/HTML 문법 자동 검사 결과 배너 -->
+      <div id="lintBar" class="lint-bar"></div>
+
       <div class="result-header">
         <div class="tabs">
           <button type="button" class="tab-btn active" data-tab="full">AI 답변</button>
@@ -372,6 +438,7 @@
           <button type="button" class="tab-btn" data-tab="preview">📱 미리보기</button>
         </div>
         <div class="action-btns">
+          <button type="button" id="lintCheckBtn" class="copy-btn">🔍 문법 검사</button>
           <button type="button" id="copyCodeBtn" class="copy-btn primary">순수 코드만 복사</button>
           <button type="button" id="copyAllBtn" class="copy-btn">전체 복사</button>
         </div>
@@ -401,9 +468,12 @@
   <script>
     let selectedModel = 'gemini-2.5-pro';
     let attachedImages = [];
-    let chatHistory = []; // 1번: 연속 대화 기록
-    let lastBaseCode = ''; // 2번: Diff 비교용 직전 코드
-    let lastExtractedCode = ''; // 2번: 추출된 순수 코드
+    let chatHistory = [];
+    let lastBaseCode = '';
+    let lastExtractedCode = '';
+
+    const HISTORY_KEY = 'sinjoai_work_history';
+    const MAX_HISTORY = 20;
 
     const passwordInput = document.getElementById('passwordInput');
     const sessionStatus = document.getElementById('sessionStatus');
@@ -414,6 +484,9 @@
     const loadPresetBtn = document.getElementById('loadPresetBtn');
     const savePresetBtn = document.getElementById('savePresetBtn');
     const delPresetBtn = document.getElementById('delPresetBtn');
+    const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const historyListEl = document.getElementById('historyList');
     const currentCodeEl = document.getElementById('currentCode');
     const promptEl = document.getElementById('prompt');
     const imageInput = document.getElementById('imageInput');
@@ -421,6 +494,8 @@
     const previewList = document.getElementById('previewList');
     const runBtn = document.getElementById('runBtn');
     const resultBox = document.getElementById('resultBox');
+    const lintBar = document.getElementById('lintBar');
+    const lintCheckBtn = document.getElementById('lintCheckBtn');
     const resultText = document.getElementById('resultText');
     const diffView = document.getElementById('diffView');
     const livePreview = document.getElementById('livePreview');
@@ -471,7 +546,7 @@
         .join('\n');
     }
 
-    // 3번: 프리셋 관리 (localStorage)
+    // 프리셋 관리
     function getPresets() {
       try { return JSON.parse(localStorage.getItem('sinjoai_presets') || '{}'); }
       catch { return {}; }
@@ -504,7 +579,7 @@
       if (presets[name]) {
         currentCodeEl.value = presets[name];
         chatHistory = [];
-        sessionStatus.textContent = `프리셋 로드됨 (0턴)`;
+        sessionStatus.textContent = '프리셋 로드됨 (0턴)';
         updateRunBtnText();
       }
     });
@@ -518,6 +593,145 @@
       renderPresets();
     });
     renderPresets();
+
+    // 1번: 작업 히스토리 자동 저장 및 되돌리기
+    function getWorkHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function saveWorkHistoryItem(entry) {
+      const list = getWorkHistory();
+      list.unshift(entry);
+      if (list.length > MAX_HISTORY) list.length = MAX_HISTORY;
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      } catch {
+        // 용량 초과 시 오래된 항목 절반 제거 후 재저장
+        list.length = Math.max(1, Math.floor(list.length / 2));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      }
+      renderWorkHistory();
+    }
+    function renderWorkHistory() {
+      const list = getWorkHistory();
+      toggleHistoryBtn.textContent = `🕒 작업 히스토리 (${list.length})`;
+      if (list.length === 0) {
+        historyListEl.innerHTML = '<div style="font-size:12px;color:#71717a;padding:4px;">저장된 작업 기록이 없습니다.</div>';
+        return;
+      }
+      historyListEl.innerHTML = '';
+      list.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+          <div class="history-meta">
+            <div class="history-title">${escapeHtml(item.prompt)}</div>
+            <div class="history-sub">${item.time} · ${item.model === 'gemini-2.5-pro' ? 'Pro' : 'Flash'}</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="small-btn restore-result-btn">결과 보기</button>
+            <button type="button" class="small-btn restore-input-btn">입력창으로</button>
+          </div>
+        `;
+        div.querySelector('.restore-result-btn').addEventListener('click', () => {
+          resultBox.style.display = 'block';
+          resultText.classList.remove('error');
+          resultText.textContent = item.reply;
+          lastBaseCode = item.baseCode || '';
+          lastExtractedCode = item.code || '';
+          renderDiff(lastBaseCode, lastExtractedCode);
+          livePreview.srcdoc = lastExtractedCode;
+          runSyntaxCheck(lastExtractedCode);
+        });
+        div.querySelector('.restore-input-btn').addEventListener('click', () => {
+          currentCodeEl.value = item.code || '';
+          chatHistory = [];
+          sessionStatus.textContent = '히스토리에서 복구됨 (0턴)';
+          updateRunBtnText();
+          alert('해당 버전의 코드를 기존 코드 입력창으로 복구했습니다.');
+        });
+        historyListEl.appendChild(div);
+      });
+    }
+    toggleHistoryBtn.addEventListener('click', () => {
+      historyListEl.classList.toggle('open');
+    });
+    clearHistoryBtn.addEventListener('click', () => {
+      if (!confirm('저장된 작업 히스토리를 모두 삭제할까요?')) return;
+      localStorage.removeItem(HISTORY_KEY);
+      renderWorkHistory();
+    });
+    renderWorkHistory();
+
+    // 3번: Twig / HTML 문법 자동 검사
+    function runSyntaxCheck(code) {
+      if (!code || !code.trim()) {
+        lintBar.className = 'lint-bar';
+        lintBar.innerHTML = '';
+        return;
+      }
+      const issues = [];
+
+      // 1) Twig 구분자 짝 검사
+      const openVar = (code.match(/\{\{/g) || []).length;
+      const closeVar = (code.match(/\}\}/g) || []).length;
+      if (openVar !== closeVar) issues.push(`Twig 변수 괄호 불일치: '{{' ${openVar}개 vs '}}' ${closeVar}개`);
+
+      const openTag = (code.match(/\{%/g) || []).length;
+      const closeTag = (code.match(/%\}/g) || []).length;
+      if (openTag !== closeTag) issues.push(`Twig 제어문 괄호 불일치: '{%' ${openTag}개 vs '%}' ${closeTag}개`);
+
+      // 2) Twig 블록 태그 짝 검사 (if/for/block/macro)
+      const twigPairs = [
+        ['if', 'endif'],
+        ['for', 'endfor'],
+        ['block', 'endblock'],
+        ['macro', 'endmacro']
+      ];
+      for (const [start, end] of twigPairs) {
+        const sCount = (code.match(new RegExp(`\\{%[-~]?\\s*${start}\\b`, 'g')) || []).length;
+        const eCount = (code.match(new RegExp(`\\{%[-~]?\\s*${end}\\b`, 'g')) || []).length;
+        if (sCount !== eCount) {
+          issues.push(`Twig {% ${start} %} (${sCount}개) 와 {% ${end} %} (${eCount}개) 짝이 맞지 않습니다.`);
+        }
+      }
+
+      // 3) 주요 HTML 태그 닫힘 검사 (<script>, <style>, 주석 내부 제외)
+      const stripped = code
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\{#[\s\S]*?#\}/g, '')
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+
+      const checkTags = ['div', 'section', 'form', 'table', 'ul', 'ol', 'a', 'button', 'span', 'select', 'textarea'];
+      for (const tag of checkTags) {
+        const openCount = (stripped.match(new RegExp(`<${tag}(?:\\s[^>]*)?>`, 'gi')) || []).length;
+        const closeCount = (stripped.match(new RegExp(`</${tag}\\s*>`, 'gi')) || []).length;
+        if (openCount !== closeCount) {
+          issues.push(`HTML <${tag}> (${openCount}개) 와 </${tag}> (${closeCount}개) 닫힘 태그 수가 다릅니다.`);
+        }
+      }
+
+      // <script> / <style> 자체 닫힘 확인
+      for (const rawTag of ['script', 'style']) {
+        const o = (code.match(new RegExp(`<${rawTag}(?:\\s[^>]*)?>`, 'gi')) || []).length;
+        const c = (code.match(new RegExp(`</${rawTag}\\s*>`, 'gi')) || []).length;
+        if (o !== c) issues.push(`<${rawTag}> (${o}개) 와 </${rawTag}> (${c}개) 짝이 맞지 않습니다.`);
+      }
+
+      if (issues.length === 0) {
+        lintBar.className = 'lint-bar ok';
+        lintBar.innerHTML = '✅ <strong>Twig / HTML 문법 검사 통과:</strong> 괄호 및 주요 닫힘 태그 이상 없음';
+      } else {
+        lintBar.className = 'lint-bar warn';
+        lintBar.innerHTML = `⚠️ <strong>문법 주의 항목 (${issues.length}건 발견):</strong><ul>${issues.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
+      }
+    }
+
+    lintCheckBtn.addEventListener('click', () => {
+      if (!lastExtractedCode) return alert('검사할 코드가 없습니다.');
+      runSyntaxCheck(lastExtractedCode);
+    });
 
     // 이미지 첨부 & Ctrl+V
     function addImageFiles(files) {
@@ -576,13 +790,11 @@
 
     window.setPreviewWidth = (w) => { livePreview.style.width = w; };
 
-    // 순수 코드 블록 추출
     function extractCode(markdownText) {
       const match = markdownText.match(/```[\w-]*\n([\s\S]*?)```/);
       return match ? match[1].trim() : markdownText.trim();
     }
 
-    // 2번: 경량 라인 단위 Diff 생성기
     function renderDiff(oldText, newText) {
       if (!oldText || !oldText.trim()) {
         diffView.innerHTML = '<div class="diff-same">기존 코드가 없어 변경점을 비교할 수 없습니다.</div>';
@@ -625,7 +837,7 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     // 실행
@@ -635,7 +847,6 @@
       const promptText = promptEl.value.trim();
       if (!promptText) return alert('수정할 내용을 입력해 주세요.');
 
-      // Diff 기준 코드 설정 (첫 턴이면 입력창 코드, 연속 턴이면 직전 AI 출력 코드)
       lastBaseCode = chatHistory.length === 0 ? currentCode : lastExtractedCode;
 
       const isPro = selectedModel === 'gemini-2.5-pro';
@@ -644,6 +855,7 @@
         ? 'Pro 모델이 심층 분석 중입니다... (15~40초 소요)'
         : 'Flash 모델이 빠르게 수정 중입니다...';
       resultBox.style.display = 'block';
+      lintBar.className = 'lint-bar';
       resultText.classList.remove('error');
       resultText.textContent = '처리 중...';
 
@@ -664,11 +876,9 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '오류가 발생했습니다.');
 
-        // 결과 표시
         resultText.textContent = data.reply;
         lastExtractedCode = extractCode(data.reply);
 
-        // 1번: 대화 기록 저장
         chatHistory.push({ role: 'user', text: data.userMessage || promptText });
         chatHistory.push({ role: 'model', text: data.reply });
         sessionStatus.textContent = `연속 수정 중 (${chatHistory.length / 2}턴)`;
@@ -676,11 +886,23 @@
         attachedImages = [];
         renderPreviews();
 
-        // 2번: Diff 렌더링
         renderDiff(lastBaseCode, lastExtractedCode);
-
-        // 4번: 모바일 실시간 미리보기 업데이트
         livePreview.srcdoc = lastExtractedCode;
+
+        // 3번: 생성 완료 즉시 문법 자동 검사 실행
+        runSyntaxCheck(lastExtractedCode);
+
+        // 1번: 작업 히스토리 자동 저장 (최근 20건)
+        const now = new Date();
+        const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        saveWorkHistoryItem({
+          time: timeStr,
+          model: selectedModel,
+          prompt: promptText,
+          baseCode: lastBaseCode,
+          code: lastExtractedCode,
+          reply: data.reply
+        });
       } catch (err) {
         resultText.classList.add('error');
         resultText.textContent = '오류: ' + err.message;
@@ -690,7 +912,6 @@
       }
     });
 
-    // 순수 코드만 복사
     copyCodeBtn.addEventListener('click', () => {
       if (!lastExtractedCode) return;
       navigator.clipboard.writeText(lastExtractedCode);
@@ -698,7 +919,6 @@
       setTimeout(() => (copyCodeBtn.textContent = '순수 코드만 복사'), 1500);
     });
 
-    // 전체 답변 복사
     copyAllBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(resultText.textContent);
       copyAllBtn.textContent = '전체 복사 완료!';
